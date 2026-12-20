@@ -1,0 +1,1218 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Hybrid Gym" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <title>Hybrid Strength Tracker v2</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #162033;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.16);
+      --green: #10b981;
+      --green-soft: rgba(16, 185, 129, 0.16);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.16);
+      --rose: #f43f5e;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 92px;
+      line-height: 1.4;
+    }
+    .container { max-width: 560px; margin: 0 auto; padding: 14px 14px 24px; }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .brand { display: flex; flex-direction: column; }
+    .brand h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+    .brand span { font-size: 12px; color: var(--muted); }
+
+    .profile-switch {
+      display: inline-flex;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 3px;
+    }
+    .profile-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 6px 11px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .profile-btn.active { background: var(--accent); color: #fff; }
+
+    /* Tabs */
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 4px;
+      margin-bottom: 14px;
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 9px 6px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active { background: #273549; color: var(--text); }
+
+    /* Workout selector chips */
+    .chips {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 10px;
+      scrollbar-width: none;
+    }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip {
+      flex: 0 0 auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 9px 13px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .chip.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #dbeafe;
+    }
+
+    /* Toggle card (LongRun / Week badge) */
+    .banner {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .banner-info { font-size: 13px; }
+    .banner-info strong { display: block; font-size: 14px; margin-bottom: 2px; }
+    .banner-info span { color: var(--muted); font-size: 12px; }
+
+    /* Switch */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 46px;
+      height: 26px;
+      flex-shrink: 0;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: #334155;
+      border-radius: 26px;
+      transition: 0.2s;
+      cursor: pointer;
+    }
+    .slider::before {
+      content: "";
+      position: absolute;
+      height: 20px;
+      width: 20px;
+      left: 3px;
+      bottom: 3px;
+      background: #fff;
+      border-radius: 50%;
+      transition: 0.2s;
+    }
+    input:checked + .slider { background: var(--amber); }
+    input:checked + .slider::before { transform: translateX(20px); }
+
+    /* Exercise card */
+    .ex-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .ex-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .ex-title { font-size: 15px; font-weight: 700; margin: 0; }
+    .ex-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .ex-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: var(--accent-soft);
+      color: #93c5fd;
+      white-space: nowrap;
+    }
+    .ex-badge.ready { background: var(--green-soft); color: #6ee7b7; }
+
+    .set-header, .set-row {
+      display: grid;
+      grid-template-columns: 32px 1fr 1fr 44px;
+      gap: 8px;
+      align-items: center;
+    }
+    .set-header {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 4px 2px 6px;
+    }
+    .set-row {
+      padding: 6px 0;
+      border-top: 1px solid rgba(51, 65, 85, 0.55);
+    }
+    .set-num {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      text-align: center;
+    }
+    .num-input {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 9px 8px;
+      font-size: 15px;
+      font-weight: 600;
+      text-align: center;
+      outline: none;
+    }
+    .num-input:focus { border-color: var(--accent); }
+    .set-row.done .num-input {
+      border-color: rgba(16, 185, 129, 0.55);
+      background: rgba(16, 185, 129, 0.08);
+    }
+    .check-btn {
+      width: 40px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: 0.15s;
+    }
+    .check-btn.checked {
+      background: var(--green);
+      border-color: var(--green);
+      color: #052e16;
+    }
+
+    .ex-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px dashed rgba(51, 65, 85, 0.6);
+    }
+    .mini-btn {
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      padding: 6px 10px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .mini-btn:active { background: #273549; }
+
+    /* Bottom bar (Timer + Save) */
+    .bottom-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(15, 23, 42, 0.94);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      padding: 10px 14px;
+      z-index: 40;
+    }
+    .bottom-inner {
+      max-width: 560px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .timer-box {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .timer-display {
+      font-variant-numeric: tabular-nums;
+      font-size: 17px;
+      font-weight: 700;
+      min-width: 52px;
+      color: #e2e8f0;
+    }
+    .timer-display.running { color: var(--amber); }
+    .timer-btn {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 7px 9px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .save-btn {
+      border: none;
+      background: var(--green);
+      color: #052e16;
+      padding: 11px 16px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* Goals & History cards */
+    .goal-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .goal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 8px;
+    }
+    .goal-title { font-size: 15px; font-weight: 700; }
+    .goal-now { font-size: 13px; font-weight: 700; color: #6ee7b7; }
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: var(--bg);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 10px;
+      border: 1px solid var(--border);
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--green));
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .step-pill {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 6px;
+      text-align: center;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .step-pill strong {
+      display: block;
+      font-size: 13px;
+      color: var(--text);
+      margin-top: 2px;
+    }
+    .step-pill.hit {
+      border-color: var(--green);
+      background: var(--green-soft);
+    }
+    .step-pill.hit strong { color: #6ee7b7; }
+
+    /* History item */
+    .hist-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 10px;
+    }
+    .hist-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .hist-title { font-size: 16px; font-weight: 700; margin: 0; }
+    .hist-date { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .hist-line { font-size: 14px; margin: 5px 0; color: #cbd5e1; }
+    .hist-line strong { color: var(--text); }
+    .icon-btn {
+      border: 1px solid var(--border);
+      background: #273549;
+      color: var(--text);
+      padding: 7px 11px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .danger-btn {
+      border: 1px solid rgba(244, 63, 94, 0.4);
+      background: rgba(244, 63, 94, 0.12);
+      color: #fda4af;
+      padding: 7px 10px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Modal (Report matches user screenshot) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%;
+      max-width: 500px;
+      background: #172033;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.55);
+    }
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .modal-actions { display: flex; gap: 8px; align-items: center; }
+
+    .toast {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #10b981;
+      color: #052e16;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 9px 16px;
+      border-radius: 999px;
+      z-index: 80;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    .toast.show { opacity: 1; }
+    .backup-row { display: flex; gap: 8px; margin-bottom: 12px; }
+    .empty-state {
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--muted);
+      background: var(--card);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="toast" id="toast">Готово</div>
+
+  <div class="container">
+    <div class="topbar">
+      <div class="brand">
+        <h1>Hybrid Strength Tracker</h1>
+        <span id="subtitle">Сезон 2027 · II разряд + Триатлон</span>
+      </div>
+      <div class="profile-switch">
+        <button class="profile-btn active" id="prof-k" onclick="setProfile('konstantin')">Константин</button>
+        <button class="profile-btn" id="prof-w" onclick="setProfile('wife')">Супруга</button>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" id="tab-workout" onclick="setTab('workout')">Тренировка</button>
+      <button class="tab-btn" id="tab-goals" onclick="setTab('goals')">Цели 2027</button>
+      <button class="tab-btn" id="tab-history" onclick="setTab('history')">История</button>
+    </div>
+
+    <div id="view-workout"></div>
+    <div id="view-goals" style="display:none;"></div>
+    <div id="view-history" style="display:none;"></div>
+  </div>
+
+  <div class="bottom-bar" id="bottom-bar">
+    <div class="bottom-inner">
+      <div class="timer-box">
+        <span class="timer-display" id="timer-display">02:00</span>
+        <button class="timer-btn" onclick="startTimer(120)">2:00</button>
+        <button class="timer-btn" onclick="startTimer(150)">2:30</button>
+        <button class="timer-btn" onclick="stopTimer()">■</button>
+      </div>
+      <button class="save-btn" onclick="finishWorkout()">✓ Завершить</button>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="report-modal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h2 class="hist-title" id="modal-title">Отчёт</h2>
+          <div class="hist-date" id="modal-date"></div>
+        </div>
+        <div class="modal-actions">
+          <button class="icon-btn" onclick="copyCurrentReport()">📋 Отчёт</button>
+          <button class="icon-btn" onclick="closeModal()">✕</button>
+        </div>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+<script>
+const STORAGE_KEY = 'hybrid_strength_tracker_v2';
+
+const DEFAULT_PROGRAMS = {
+  konstantin: {
+    subtitle: 'Сезон 2027 · Неделя А/Б · II разряд (86,5 кг)',
+    workouts: [
+      {
+        id: 'upper_1',
+        name: 'Верх №1 (Спото)',
+        short: 'Верх №1',
+        allowLongRun: false,
+        note: 'Бережём правое грудное сухожилие: пауза Спото 2–3 см над грудью, запас RIR 2.',
+        exercises: [
+          { id: 'spoto', name: 'Жим лёжа с паузой Спото', target: '4×6–8 (RIR 2)', targetReps: 8, step: 2.5, sets: [
+            { w: 70, r: 6, done: false }, { w: 70, r: 6, done: false }, { w: 70, r: 6, done: false }, { w: 70, r: 6, done: false }
+          ]},
+          { id: 'pullups', name: 'Подтягивания (доп. вес / строгие)', target: '4×6–8 (RIR 1–2)', targetReps: 8, step: 2.5, sets: [
+            { w: 0, r: 8, done: false }, { w: 0, r: 8, done: false }, { w: 0, r: 8, done: false }, { w: 0, r: 8, done: false }
+          ]},
+          { id: 'row_cable', name: 'Тяга нижнего блока к поясу', target: '3×8–10', targetReps: 10, step: 5, sets: [
+            { w: 60, r: 10, done: false }, { w: 60, r: 10, done: false }, { w: 60, r: 10, done: false }
+          ]},
+          { id: 'face_pull', name: 'Face Pull (задняя дельта + ротаторы)', target: '3×15', targetReps: 15, step: 2.5, sets: [
+            { w: 20, r: 15, done: false }, { w: 20, r: 15, done: false }, { w: 20, r: 15, done: false }
+          ]},
+          { id: 'crunch_cable', name: '«Молитва» на пресс у верхнего блока', target: '3×12–15', targetReps: 15, step: 3.5, sets: [
+            { w: 56, r: 12, done: false }, { w: 56, r: 12, done: false }, { w: 56, r: 12, done: false }
+          ]}
+        ]
+      },
+      {
+        id: 'lower_a',
+        name: 'Тяжёлый Низ — Неделя А (Присед)',
+        short: 'Низ А (Присед)',
+        allowLongRun: true,
+        note: 'Босиком, high-bar. При шаге +2,5 кг держи чистую скорость вставания (RIR 2).',
+        exercises: [
+          { id: 'squat', name: 'Приседания со штангой', target: '3–4×6 (RIR 2)', targetReps: 6, step: 2.5, sets: [
+            { w: 100, r: 6, done: false }, { w: 100, r: 6, done: false }, { w: 100, r: 6, done: false }
+          ]},
+          { id: 'rdl', name: 'Румынская тяга со штангой', target: '3×6–8 (экономно)', targetReps: 8, step: 2.5, sets: [
+            { w: 85, r: 6, done: false }, { w: 85, r: 6, done: false }, { w: 85, r: 6, done: false }
+          ]},
+          { id: 'bss', name: 'Болгарский сплит-присед с гантелями', target: '3×6–8 на ногу', targetReps: 8, step: 2, sets: [
+            { w: 18, r: 8, done: false }, { w: 18, r: 8, done: false }, { w: 18, r: 8, done: false }
+          ]},
+          { id: 'crunch_cable', name: '«Молитва» на пресс у верхнего блока', target: '3×12–15', targetReps: 15, step: 3.5, sets: [
+            { w: 56, r: 12, done: false }, { w: 56, r: 12, done: false }, { w: 56, r: 12, done: false }
+          ]},
+          { id: 'kb_swing', name: 'Махи гирей', target: '3×15', targetReps: 15, step: 4, hideOnLongRun: true, sets: [
+            { w: 24, r: 15, done: false }, { w: 24, r: 15, done: false }, { w: 24, r: 15, done: false }
+          ]},
+          { id: 'calves', name: 'Подъёмы на икры стоя', target: '3×15', targetReps: 15, step: 5, hideOnLongRun: true, sets: [
+            { w: 40, r: 15, done: false }, { w: 40, r: 15, done: false }, { w: 40, r: 15, done: false }
+          ]}
+        ]
+      },
+      {
+        id: 'lower_b',
+        name: 'Тяжёлый Низ — Неделя Б (Становая)',
+        short: 'Низ Б (Становая)',
+        allowLongRun: true,
+        note: 'Становая строго с полной остановкой на полу (dead stop). Присед — лёгкий технический 80–85%.',
+        exercises: [
+          { id: 'deadlift', name: 'Становая тяга (классика с пола)', target: '3×6 (dead stop, RIR 2)', targetReps: 6, step: 2.5, sets: [
+            { w: 105, r: 6, done: false }, { w: 105, r: 6, done: false }, { w: 105, r: 6, done: false }
+          ]},
+          { id: 'squat_light', name: 'Лёгкий технический присед (80–85%)', target: '3×5 (взрывной)', targetReps: 5, step: 2.5, sets: [
+            { w: 85, r: 5, done: false }, { w: 85, r: 5, done: false }, { w: 85, r: 5, done: false }
+          ]},
+          { id: 'bss', name: 'Болгарский сплит-присед с гантелями', target: '2–3×6–8 на ногу', targetReps: 8, step: 2, sets: [
+            { w: 18, r: 8, done: false }, { w: 18, r: 8, done: false }
+          ]},
+          { id: 'crunch_cable', name: '«Молитва» на пресс у верхнего блока', target: '3×12–15', targetReps: 15, step: 3.5, sets: [
+            { w: 56, r: 12, done: false }, { w: 56, r: 12, done: false }, { w: 56, r: 12, done: false }
+          ]},
+          { id: 'calves', name: 'Подъёмы на икры стоя', target: '3×15', targetReps: 15, step: 5, hideOnLongRun: true, sets: [
+            { w: 40, r: 15, done: false }, { w: 40, r: 15, done: false }, { w: 40, r: 15, done: false }
+          ]}
+        ]
+      },
+      {
+        id: 'upper_2',
+        name: 'Верх №2 (Гантели 45° + Тяги)',
+        short: 'Верх №2',
+        allowLongRun: false,
+        note: 'Нейтральный хват гантелей под 30–45° и акцент на спину для мощного гребка в воде.',
+        exercises: [
+          { id: 'db_incline', name: 'Жим гантелей 30–45° (нейтральный хват)', target: '4×8–10 (RIR 2)', targetReps: 10, step: 2, sets: [
+            { w: 26, r: 8, done: false }, { w: 26, r: 8, done: false }, { w: 26, r: 8, done: false }, { w: 26, r: 8, done: false }
+          ]},
+          { id: 'pullups_vol', name: 'Подтягивания (средний / параллельный хват)', target: '3–4×8–10', targetReps: 10, step: 2.5, sets: [
+            { w: 0, r: 8, done: false }, { w: 0, r: 8, done: false }, { w: 0, r: 8, done: false }
+          ]},
+          { id: 'lat_pulldown', name: 'Тяга верхнего блока (имитация гребка)', target: '3×10–12', targetReps: 12, step: 5, sets: [
+            { w: 60, r: 10, done: false }, { w: 60, r: 10, done: false }, { w: 60, r: 10, done: false }
+          ]},
+          { id: 'dips_par', name: 'Отжимания на параллетах / брусьях (контроль)', target: '3×10–12', targetReps: 12, step: 2.5, sets: [
+            { w: 0, r: 12, done: false }, { w: 0, r: 12, done: false }, { w: 0, r: 12, done: false }
+          ]},
+          { id: 'face_pull', name: 'Face Pull / разводка в наклоне', target: '3×15', targetReps: 15, step: 2.5, sets: [
+            { w: 20, r: 15, done: false }, { w: 20, r: 15, done: false }, { w: 20, r: 15, done: false }
+          ]}
+        ]
+      }
+    ],
+    goals: [
+      { id: 'squat', title: 'Приседания со штангой (×6)', unit: 'кг', start: 100, s1: 107.5, s2: 115, target: 120, minReps: 6 },
+      { id: 'spoto', title: 'Жим лёжа Спото (×6)', unit: 'кг', start: 70, s1: 75, s2: 80, target: 85, minReps: 6 },
+      { id: 'deadlift', title: 'Становая тяга с пола (×6)', unit: 'кг', start: 105, s1: 115, s2: 125, target: 135, minReps: 6 },
+      { id: 'pullups', title: 'Подтягивания с весом (×6)', unit: 'кг', start: 0, s1: 5, s2: 10, target: 15, minReps: 6 }
+    ]
+  },
+  wife: {
+    subtitle: '2 силовые в неделю · Акцент на ягодицы + тонус',
+    workouts: [
+      {
+        id: 'w_glute_1',
+        name: 'Ягодицы + Спина (День 1)',
+        short: 'День 1 (Ягодицы)',
+        allowLongRun: true,
+        note: 'Контроль в верхней точке ягодичного моста (пауза 1 сек).',
+        exercises: [
+          { id: 'hip_thrust', name: 'Ягодичный мост со штангой', target: '4×10–12', targetReps: 12, step: 2.5, sets: [
+            { w: 40, r: 12, done: false }, { w: 40, r: 12, done: false }, { w: 40, r: 12, done: false }, { w: 40, r: 12, done: false }
+          ]},
+          { id: 'w_rdl', name: 'Румынская тяга с гантелями', target: '3×10–12', targetReps: 12, step: 2, sets: [
+            { w: 12, r: 12, done: false }, { w: 12, r: 12, done: false }, { w: 12, r: 12, done: false }
+          ]},
+          { id: 'w_bss', name: 'Болгарский сплит-присед', target: '3×10 на ногу', targetReps: 10, step: 1, sets: [
+            { w: 8, r: 10, done: false }, { w: 8, r: 10, done: false }, { w: 8, r: 10, done: false }
+          ]},
+          { id: 'w_lat', name: 'Тяга верхнего блока к груди', target: '3×12', targetReps: 12, step: 2.5, sets: [
+            { w: 25, r: 12, done: false }, { w: 25, r: 12, done: false }, { w: 25, r: 12, done: false }
+          ]},
+          { id: 'w_abs', name: 'Скручивания / «Молитва» на пресс', target: '3×15', targetReps: 15, step: 2.5, hideOnLongRun: true, sets: [
+            { w: 20, r: 15, done: false }, { w: 20, r: 15, done: false }, { w: 20, r: 15, done: false }
+          ]}
+        ]
+      },
+      {
+        id: 'w_glute_2',
+        name: 'Ягодицы + Верх (День 2)',
+        short: 'День 2 (База)',
+        allowLongRun: true,
+        note: 'Плавный темп, ровная спина, без перегрузки коленей.',
+        exercises: [
+          { id: 'w_squat', name: 'Приседания (штанга / гантель)', target: '3×10–12', targetReps: 12, step: 2.5, sets: [
+            { w: 30, r: 10, done: false }, { w: 30, r: 10, done: false }, { w: 30, r: 10, done: false }
+          ]},
+          { id: 'w_kickback', name: 'Отведение ноги в кроссовере', target: '3×15 на ногу', targetReps: 15, step: 2.5, sets: [
+            { w: 10, r: 15, done: false }, { w: 10, r: 15, done: false }, { w: 10, r: 15, done: false }
+          ]},
+          { id: 'w_stepup', name: 'Зашагивания / выпады назад', target: '3×10 на ногу', targetReps: 10, step: 1, sets: [
+            { w: 8, r: 10, done: false }, { w: 8, r: 10, done: false }, { w: 8, r: 10, done: false }
+          ]},
+          { id: 'w_press', name: 'Жим гантелей на наклонной скамье', target: '3×12', targetReps: 12, step: 1, sets: [
+            { w: 8, r: 12, done: false }, { w: 8, r: 12, done: false }, { w: 8, r: 12, done: false }
+          ]},
+          { id: 'w_hyper', name: 'Гиперэкстензия (акцент на ягодицы)', target: '3×15', targetReps: 15, step: 2.5, hideOnLongRun: true, sets: [
+            { w: 5, r: 15, done: false }, { w: 5, r: 15, done: false }, { w: 5, r: 15, done: false }
+          ]}
+        ]
+      }
+    ],
+    goals: [
+      { id: 'hip_thrust', title: 'Ягодичный мост (×10–12)', unit: 'кг', start: 40, s1: 50, s2: 60, target: 70, minReps: 10 },
+      { id: 'w_rdl', title: 'Румынская тяга с гантелями (×10)', unit: 'кг', start: 12, s1: 14, s2: 16, target: 18, minReps: 10 }
+    ]
+  }
+};
+
+function deepClone(obj) { return JSON.parse(JSON.stringify(obj)); }
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  return {
+    profile: 'konstantin',
+    tab: 'workout',
+    activeWorkout: { konstantin: 'lower_a', wife: 'w_glute_1' },
+    longRunMode: { konstantin: false, wife: false },
+    programs: deepClone(DEFAULT_PROGRAMS),
+    history: {
+      konstantin: [
+        {
+          id: 'seed_20261219',
+          workoutId: 'lower_a',
+          title: 'Тяжёлый Низ (после LongRun)',
+          date: '19.12.2026',
+          items: [
+            { id: 'squat', name: 'Приседания со штангой', sets: [{w:90,r:8},{w:100,r:6},{w:100,r:6}] },
+            { id: 'rdl', name: 'Румынская тяга со штангой', sets: [{w:80,r:8},{w:80,r:9},{w:90,r:10}] },
+            { id: 'bss', name: 'Болгарский сплит-присед с гантелями', sets: [{w:15,r:10},{w:15,r:10},{w:15,r:10}] },
+            { id: 'crunch_cable', name: '«Молитва» на пресс у верхнего блока', sets: [{w:35,r:10},{w:56,r:10},{w:56,r:12}] }
+          ]
+        }
+      ],
+      wife: []
+    }
+  };
+}
+
+let state = loadState();
+let currentModalReport = null;
+let timerInterval = null;
+let timerLeft = 120;
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2100);
+}
+
+function setProfile(p) {
+  state.profile = p;
+  saveState();
+  renderAll();
+}
+
+function setTab(tab) {
+  state.tab = tab;
+  saveState();
+  renderAll();
+}
+
+function selectWorkout(wId) {
+  state.activeWorkout[state.profile] = wId;
+  saveState();
+  renderWorkout();
+}
+
+function toggleLongRun(checked) {
+  state.longRunMode[state.profile] = checked;
+  saveState();
+  renderWorkout();
+}
+
+function getCurrentWorkout() {
+  const prog = state.programs[state.profile];
+  const wid = state.activeWorkout[state.profile];
+  return prog.workouts.find(w => w.id === wid) || prog.workouts[0];
+}
+
+function updateSetVal(exIdx, setIdx, field, val) {
+  const w = getCurrentWorkout();
+  const num = parseFloat(val);
+  w.exercises[exIdx].sets[setIdx][field] = isNaN(num) ? 0 : num;
+  saveState();
+}
+
+function toggleSetDone(exIdx, setIdx) {
+  const w = getCurrentWorkout();
+  const s = w.exercises[exIdx].sets[setIdx];
+  s.done = !s.done;
+  saveState();
+  renderWorkout();
+  if (s.done) startTimer(150);
+}
+
+function addSet(exIdx) {
+  const w = getCurrentWorkout();
+  const sets = w.exercises[exIdx].sets;
+  const last = sets[sets.length - 1] || { w: 0, r: 8 };
+  sets.push({ w: last.w, r: last.r, done: false });
+  saveState();
+  renderWorkout();
+}
+
+function removeSet(exIdx) {
+  const w = getCurrentWorkout();
+  if (w.exercises[exIdx].sets.length > 1) {
+    w.exercises[exIdx].sets.pop();
+    saveState();
+    renderWorkout();
+  }
+}
+
+function formatDateRu(d) {
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const yyyy = d.getFullYear();
+  return `${dd}.${mm}.${yyyy}`;
+}
+
+function formatSetPair(s) {
+  return `${s.w}×${s.r}`;
+}
+
+function finishWorkout() {
+  const w = getCurrentWorkout();
+  const isLR = w.allowLongRun && state.longRunMode[state.profile];
+  const completedItems = [];
+
+  // CRITICAL FIX: save ONLY sets marked with checkmark (done === true)
+  w.exercises.forEach(ex => {
+    if (isLR && ex.hideOnLongRun) return;
+    const doneSets = ex.sets
+      .filter(s => s.done === true && Number(s.r) > 0)
+      .map(s => ({ w: Number(s.w), r: Number(s.r) }));
+    if (doneSets.length > 0) {
+      completedItems.push({ id: ex.id, name: ex.name, sets: doneSets });
+    }
+  });
+
+  if (completedItems.length === 0) {
+    showToast('Отметьте галочкой хотя бы один выполненный подход');
+    return;
+  }
+
+  // Auto-increment check for next session (only if all planned sets were checked and reached targetReps)
+  let bumped = [];
+  w.exercises.forEach(ex => {
+    if (isLR && ex.hideOnLongRun) return;
+    const allDone = ex.sets.length > 0 && ex.sets.every(s => s.done && Number(s.r) >= ex.targetReps);
+    if (allDone && ex.step) {
+      const topW = Math.max(...ex.sets.map(s => Number(s.w)));
+      const nextW = Math.round((topW + ex.step) * 10) / 10;
+      ex.sets.forEach(s => { s.w = nextW; });
+      bumped.push(`${ex.name} → ${nextW} кг`);
+    }
+    // Reset checkmarks for next time
+    ex.sets.forEach(s => { s.done = false; });
+  });
+
+  const cleanTitle = isLR
+    ? `${w.name.replace(/\s*\(после LongRun\)/i, '')} (после LongRun)`
+    : w.name;
+
+  const entry = {
+    id: 'h_' + Date.now(),
+    workoutId: w.id,
+    title: cleanTitle,
+    date: formatDateRu(new Date()),
+    items: completedItems
+  };
+
+  state.history[state.profile].unshift(entry);
+  saveState();
+  renderAll();
+  openReportModal(entry);
+  if (bumped.length > 0) {
+    showToast(`Сохранено! Автопрогрессия: ${bumped.length} упр.`);
+  } else {
+    showToast('Сохранены только отмеченные подходы');
+  }
+}
+
+function buildReportText(entry) {
+  const lines = [entry.title, entry.date, ''];
+  entry.items.forEach(it => {
+    const setsStr = it.sets.map(formatSetPair).join(', ');
+    lines.push(`${it.name}: ${setsStr}`);
+  });
+  return lines.join('\n');
+}
+
+function openReportModal(entry) {
+  currentModalReport = entry;
+  document.getElementById('modal-title').textContent = entry.title;
+  document.getElementById('modal-date').textContent = entry.date;
+  const body = document.getElementById('modal-body');
+  body.innerHTML = entry.items.map(it => {
+    const setsStr = it.sets.map(formatSetPair).join(', ');
+    return `<div class="hist-line"><strong>${it.name}:</strong> ${setsStr}</div>`;
+  }).join('');
+  document.getElementById('report-modal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('report-modal').classList.remove('open');
+}
+
+function copyCurrentReport() {
+  if (!currentModalReport) return;
+  copyText(buildReportText(currentModalReport));
+}
+
+function copyHistoryItem(id) {
+  const entry = state.history[state.profile].find(h => h.id === id);
+  if (entry) copyText(buildReportText(entry));
+}
+
+function copyText(txt) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(() => showToast('Отчёт скопирован'));
+  } else {
+    const ta = document.createElement('textarea');
+    ta.value = txt;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
+    showToast('Отчёт скопирован');
+  }
+}
+
+function deleteHistoryItem(id) {
+  if (!confirm('Удалить эту запись из истории?')) return;
+  state.history[state.profile] = state.history[state.profile].filter(h => h.id !== id);
+  saveState();
+  renderHistory();
+  renderGoals();
+}
+
+function getBestForGoal(goal) {
+  let best = goal.start;
+  const hist = state.history[state.profile] || [];
+  hist.forEach(entry => {
+    entry.items.forEach(it => {
+      if (it.id === goal.id) {
+        it.sets.forEach(s => {
+          if (Number(s.r) >= goal.minReps && Number(s.w) > best) {
+            best = Number(s.w);
+          }
+        });
+      }
+    });
+  });
+  return best;
+}
+
+function renderWorkout() {
+  const prog = state.programs[state.profile];
+  const w = getCurrentWorkout();
+  const isLR = w.allowLongRun && state.longRunMode[state.profile];
+  const el = document.getElementById('view-workout');
+
+  let html = `<div class="chips">`;
+  prog.workouts.forEach(item => {
+    html += `<button class="chip ${item.id === w.id ? 'active' : ''}" onclick="selectWorkout('${item.id}')">${item.short}</button>`;
+  });
+  html += `</div>`;
+
+  if (w.allowLongRun) {
+    html += `
+      <div class="banner">
+        <div class="banner-info">
+          <strong>После LongRun 18+ км</strong>
+          <span>Убирает махи гирей и икры, бережёт поясницу и ЦНС</span>
+        </div>
+        <label class="switch">
+          <input type="checkbox" ${isLR ? 'checked' : ''} onchange="toggleLongRun(this.checked)" />
+          <span class="slider"></span>
+        </label>
+      </div>`;
+  }
+
+  html += `
+    <div class="banner" style="background: var(--card-2);">
+      <div class="banner-info">
+        <strong>${w.name}</strong>
+        <span>${w.note}</span>
+      </div>
+    </div>`;
+
+  w.exercises.forEach((ex, exIdx) => {
+    if (isLR && ex.hideOnLongRun) return;
+    const doneCount = ex.sets.filter(s => s.done).length;
+    const allHit = ex.sets.length > 0 && ex.sets.every(s => s.done && Number(s.r) >= ex.targetReps);
+    html += `
+      <div class="ex-card">
+        <div class="ex-head">
+          <div>
+            <h3 class="ex-title">${ex.name}</h3>
+            <div class="ex-sub">Цель: ${ex.target} · Выполнено: ${doneCount}/${ex.sets.length}</div>
+          </div>
+          <span class="ex-badge ${allHit ? 'ready' : ''}">${allHit ? '+Шаг готов' : 'Шаг +' + ex.step + ' кг'}</span>
+        </div>
+        <div class="set-header">
+          <div style="text-align:center">#</div>
+          <div style="text-align:center">Вес (кг)</div>
+          <div style="text-align:center">Повт.</div>
+          <div style="text-align:center">Ок</div>
+        </div>`;
+
+    ex.sets.forEach((s, setIdx) => {
+      html += `
+        <div class="set-row ${s.done ? 'done' : ''}">
+          <div class="set-num">${setIdx + 1}</div>
+          <input class="num-input" type="number" step="0.5" inputmode="decimal" value="${s.w}" oninput="updateSetVal(${exIdx},${setIdx},'w',this.value)" />
+          <input class="num-input" type="number" step="1" inputmode="numeric" value="${s.r}" oninput="updateSetVal(${exIdx},${setIdx},'r',this.value)" />
+          <button class="check-btn ${s.done ? 'checked' : ''}" onclick="toggleSetDone(${exIdx},${setIdx})">✓</button>
+        </div>`;
+    });
+
+    html += `
+        <div class="ex-actions">
+          <button class="mini-btn" onclick="addSet(${exIdx})">+ Подход</button>
+          <button class="mini-btn" onclick="removeSet(${exIdx})">− Убрать</button>
+        </div>
+      </div>`;
+  });
+
+  el.innerHTML = html;
+}
+
+function renderGoals() {
+  const prog = state.programs[state.profile];
+  const el = document.getElementById('view-goals');
+  let html = '';
+
+  if (state.profile === 'konstantin') {
+    html += `
+      <div class="banner" style="background: var(--card-2);">
+        <div class="banner-info">
+          <strong>Рубеж №1: Уверенный II разряд (86,5 кг)</strong>
+          <span>Чередование Неделя А (Присед) / Неделя Б (Становая) · 6 повторов RIR 1–2</span>
+        </div>
+      </div>`;
+  }
+
+  prog.goals.forEach(g => {
+    const best = getBestForGoal(g);
+    const pct = Math.max(0, Math.min(100, Math.round(((best - g.start) / (g.target - g.start)) * 100)));
+    const showVal = g.id === 'pullups' ? `+${best} ${g.unit}` : `${best} ${g.unit}`;
+    const fmt = v => (g.id === 'pullups' ? `+${v}` : `${v}`);
+    html += `
+      <div class="goal-card">
+        <div class="goal-head">
+          <div class="goal-title">${g.title}</div>
+          <div class="goal-now">Лучший: ${showVal}</div>
+        </div>
+        <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+        <div class="steps-grid">
+          <div class="step-pill ${best >= g.s1 ? 'hit' : ''}">Ступень 1<strong>${fmt(g.s1)} кг</strong></div>
+          <div class="step-pill ${best >= g.s2 ? 'hit' : ''}">Ступень 2<strong>${fmt(g.s2)} кг</strong></div>
+          <div class="step-pill ${best >= g.target ? 'hit' : ''}">Рубеж №1<strong>${fmt(g.target)} кг</strong></div>
+        </div>
+      </div>`;
+  });
+
+  if (state.profile === 'konstantin') {
+    html += `
+      <div class="goal-card">
+        <div class="goal-title" style="margin-bottom:6px;">Ориентиры подтягиваний (свой вес)</div>
+        <div class="hist-line"><strong>Ступень 1 (февраль):</strong> 10–12 строгих или +5 кг × 6</div>
+        <div class="hist-line"><strong>Ступень 2 (апрель):</strong> 13–14 строгих или +10 кг × 6</div>
+        <div class="hist-line"><strong>Рубеж №1 (май–июнь):</strong> 15–16 строгих или +15 кг × 6</div>
+      </div>`;
+  }
+
+  el.innerHTML = html;
+}
+
+function renderHistory() {
+  const list = state.history[state.profile] || [];
+  const el = document.getElementById('view-history');
+
+  let html = `
+    <div class="backup-row">
+      <button class="icon-btn" style="flex:1" onclick="exportBackup()">⬇ Бэкап JSON</button>
+      <button class="icon-btn" style="flex:1" onclick="document.getElementById('import-file').click()">⬆ Импорт JSON</button>
+      <input type="file" id="import-file" accept=".json" style="display:none" onchange="importBackup(event)" />
+    </div>`;
+
+  if (list.length === 0) {
+    html += `<div class="empty-state">Пока нет сохранённых тренировок.<br/>Отметьте выполненные подходы галочкой ✓ и нажмите «Завершить».</div>`;
+  } else {
+    list.forEach(entry => {
+      const lines = entry.items.map(it => `<div class="hist-line"><strong>${it.name}:</strong> ${it.sets.map(formatSetPair).join(', ')}</div>`).join('');
+      html += `
+        <div class="hist-card">
+          <div class="hist-head">
+            <div>
+              <h3 class="hist-title">${entry.title}</h3>
+              <div class="hist-date">${entry.date}</div>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button class="icon-btn" onclick="copyHistoryItem('${entry.id}')">📋 Отчёт</button>
+              <button class="danger-btn" onclick="deleteHistoryItem('${entry.id}')">✕</button>
+            </div>
+          </div>
+          ${lines}
+        </div>`;
+    });
+  }
+  el.innerHTML = html;
+}
+
+function exportBackup() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `hybrid-strength-backup-${formatDateRu(new Date())}.json`;
+  a.click();
+  showToast('Бэкап сохранён');
+}
+
+function importBackup(ev) {
+  const file = ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      if (parsed && parsed.programs && parsed.history) {
+        state = parsed;
+        saveState();
+        renderAll();
+        showToast('Данные восстановлены');
+      }
+    } catch (e) {
+      showToast('Ошибка чтения файла');
+    }
+  };
+  reader.readAsText(file);
+}
+
+/* Rest timer */
+function updateTimerUI() {
+  const m = String(Math.floor(timerLeft / 60)).padStart(2, '0');
+  const s = String(timerLeft % 60).padStart(2, '0');
+  const d = document.getElementById('timer-display');
+  d.textContent = `${m}:${s}`;
+  d.classList.toggle('running', !!timerInterval);
+}
+function startTimer(sec) {
+  stopTimer();
+  timerLeft = sec;
+  updateTimerUI();
+  timerInterval = setInterval(() => {
+    timerLeft--;
+    if (timerLeft <= 0) {
+      stopTimer();
+      timerLeft = 0;
+      updateTimerUI();
+      showToast('Отдых окончен — к штанге!');
+      if (navigator.vibrate) navigator.vibrate([120, 80, 120]);
+      return;
+    }
+    updateTimerUI();
+  }, 1000);
+}
+function stopTimer() {
+  if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+  updateTimerUI();
+}
+
+function renderAll() {
+  document.getElementById('subtitle').textContent = state.programs[state.profile].subtitle;
+  document.getElementById('prof-k').classList.toggle('active', state.profile === 'konstantin');
+  document.getElementById('prof-w').classList.toggle('active', state.profile === 'wife');
+
+  ['workout', 'goals', 'history'].forEach(t => {
+    document.getElementById('tab-' + t).classList.toggle('active', state.tab === t);
+    document.getElementById('view-' + t).style.display = state.tab === t ? 'block' : 'none';
+  });
+  document.getElementById('bottom-bar').style.display = state.tab === 'workout' ? 'block' : 'none';
+
+  renderWorkout();
+  renderGoals();
+  renderHistory();
+}
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+
+renderAll();
+updateTimerUI();
+</script>
+</body>
+</html>
